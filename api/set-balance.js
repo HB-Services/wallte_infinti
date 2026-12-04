@@ -1,24 +1,31 @@
+import { Redis } from '@upstash/redis';
+
+const redis = Redis.fromEnv();
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-
-  const { balance, password } = req.body;
-
-  // هنا المقارنة
-  if (password !== process.env.ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'Mot de passe incorrect' });
+  if (req.method === 'GET') {
+    let val = await redis.get('global_balance');
+    if (val === null || val === undefined || val === 'undefined' || isNaN(val)) {
+      val = 0;
+    }
+    return res.status(200).json({ balance: Number(val) });
   }
 
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (req.method === 'POST') {
+    const { password, balance, amount } = req.body;
+    
+    if (password !== process.env.ADMIN_PASSWORD) {
+      return res.status(401).json({ error: 'Mot de passe incorrect' });
+    }
 
-  await fetch(`${url}/set/global_balance/${balance}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
+    // نقبل balance أو amount، المهم لا نقبل undefined أبدا
+    const newBalance = Number(balance ?? amount);
 
-  return res.status(200).json({ ok: true, balance });
+    if (isNaN(newBalance)) {
+      return res.status(400).json({ error: 'Balance invalide' });
+    }
+
+    await redis.set('global_balance', newBalance);
+    return res.status(200).json({ balance: newBalance });
+  }
 }
