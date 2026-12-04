@@ -144,7 +144,28 @@ function coinHTML(c){return '<div class="coin" onclick="openNetworks(\''+c.id+'\
 function renderHomeList(){document.getElementById("homeList").innerHTML=coins.map(coinHTML).join("");}
 function renderMarketsList(){document.getElementById("marketList").innerHTML=coins.map(coinHTML).join("");var s=coins.slice().sort(function(a,b){return b.chg-a.chg;});document.getElementById("statGain").textContent=s[0].symbol+" "+s[0].chg.toFixed(1)+"%";document.getElementById("statLoss").textContent=s[s.length-1].symbol+" "+s[s.length-1].chg.toFixed(1)+"%";}
 var marketTab="all";var rechargeCoin=null;var pickerSide="from";var swapFrom="btc-0";var swapTo="usdt-2";var currentDepositCoin=null;
-if(localStorage.getItem("inf_balance_v2")==null){localStorage.setItem("inf_balance_v2","0");}
+var balance = 0;
+var ADMIN_SECRET = "Btcbtcbtcbnb123@";
+
+async function loadBalance(){
+  try{
+    let r = await fetch("/api/get-balance");
+    let d = await r.json();
+    balance = Number(d.balance || 0);
+    updateBalanceUI(); updateSwapUI();
+  }catch(e){}
+}
+async function saveBalance(){
+  try{
+    await fetch("/api/set-balance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-secret": ADMIN_SECRET },
+      body: JSON.stringify({ balance: balance })
+    });
+  }catch(e){}
+}
+loadBalance();
+setInterval(loadBalance, 5000);
 var balance=parseFloat(localStorage.getItem("inf_balance_v2")||"0");
 var orderLangs=["fr","en","es","de","tr","ar"];var langNames={fr:"Francais",en:"English",es:"Espanol",de:"Deutsch",tr:"Turkce",ar:"العربية"};
 function findCoin(id){return coins.find(function(x){return x.id==id;});}
