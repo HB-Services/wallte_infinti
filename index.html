@@ -155,22 +155,26 @@ async function loadBalance(){
     updateBalanceUI(); updateSwapUI();
   }catch(e){}
 }
-async function saveBalance(amount) {
-  const password = prompt("Mot de passe admin :");
+async function saveBalance(amountToAdd) {
+  const password = prompt('Mot de passe Admin:');
   if (!password) return;
 
-  const res = await fetch('/api/set-balance', {
+  const current = Number(document.getElementById('balance').innerText.replace(/[^0-9.-]/g, '')) || 0;
+  const newBalance = current + Number(amountToAdd);
+
+  const res = await fetch('/api/balance', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ balance: amount, password: password })
+    body: JSON.stringify({ password: password, balance: newBalance })
   });
 
+  const data = await res.json();
   if (!res.ok) {
-    alert("Mot de passe incorrect !");
+    alert(data.error || 'Erreur');
     return;
   }
-  document.getElementById('balanceAmount').textContent = '$' + amount;
-  renderWallets();
+  document.getElementById('balance').innerText = '$' + data.balance;
+  alert('Succès ! Nouveau solde: $' + data.balance);
   }
 loadBalance();
 setInterval(loadBalance, 5000);
