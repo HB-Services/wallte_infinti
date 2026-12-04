@@ -155,15 +155,23 @@ async function loadBalance(){
     updateBalanceUI(); updateSwapUI();
   }catch(e){}
 }
-async function saveBalance(){
-  try{
-    await fetch("/api/set-balance", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-admin-secret": ADMIN_SECRET },
-      body: JSON.stringify({ balance: balance })
-    });
-  }catch(e){}
-}
+async function saveBalance(amount) {
+  const password = prompt("Mot de passe admin :");
+  if (!password) return;
+
+  const res = await fetch('/api/set-balance', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ balance: amount, password: password })
+  });
+
+  if (!res.ok) {
+    alert("Mot de passe incorrect !");
+    return;
+  }
+  document.getElementById('balanceAmount').textContent = '$' + amount;
+  renderWallets();
+  }
 loadBalance();
 setInterval(loadBalance, 5000);
 var balance=parseFloat(localStorage.getItem("inf_balance_v2")||"0");
